@@ -152,7 +152,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
             const labelText = lbl ? (lbl.endsWith(":") ? `${lbl} ` : `${lbl}: `) : "";
             const cleanItems = g.items.replace(/\s*[\r\n]+\s*/g, " ").trim();
             const line = (
-              <Text key={g.id} style={{ marginBottom: 4, textAlign: align, ...F("body") }}>
+              <Text key={g.id} style={{ marginBottom: sec.groupGap ?? 4, textAlign: align, ...F("body") }}>
                 {labelText ? <Text style={{ ...F("itemTitle"), color: colors.itemTitleColor }}>{labelText}</Text> : null}
                 {renderPdfRuns(parseLineRuns(cleanItems))}
               </Text>

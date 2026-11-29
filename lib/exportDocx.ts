@@ -135,7 +135,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
             children.push(r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t);
           }
         }
-        body.push(new Paragraph({ alignment: align, spacing: { after: 60 }, children }));
+        body.push(new Paragraph({ alignment: align, spacing: { after: sec.groupGap === undefined ? 60 : Math.round(sec.groupGap * 20) }, children }));
       }
       return;
     }

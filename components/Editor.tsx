@@ -400,6 +400,9 @@ function SkillsEditor({ sec, onChange }: { sec: SkillsSection; onChange: (s: Ski
           <option value="right">Right</option>
         </select>
       </label>
+      <label className="field"><span>Space between skill groups: {sec.groupGap ?? 4} pt</span>
+        <input type="range" min={0} max={30} step={1} value={sec.groupGap ?? 4} onChange={(e) => onChange({ ...sec, groupGap: Number(e.target.value) })} />
+      </label>
       {sec.groups.map((g, i) => (
         <details className="card entry" key={g.id}>
           <summary className="entry-summary">

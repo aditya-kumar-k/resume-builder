@@ -42,7 +42,7 @@ type Base = {
 };
 
 export type TextSection = Base & { type: "text"; body: string };
-export type SkillsSection = Base & { type: "skills"; groups: SkillGroup[] };
+export type SkillsSection = Base & { type: "skills"; groups: SkillGroup[]; /** Space between skill groups, in pt. Missing means 4. */ groupGap?: number };
 export type EntriesSection = Base & {
   type: "entries";
   /** true: "Title, Subtitle" on one line. false: the subtitle sits on its own line below. */
