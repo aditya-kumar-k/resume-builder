@@ -56,6 +56,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
   const Heading = ({ text, iconId, rule, below }: { text: string; iconId: string | null; rule: boolean; below: number }) => {
     const headingBox = {
       marginBottom: below,
+      lineHeight: 1.1,
       flexDirection: "row" as const,
       alignItems: "center" as const,
       ...(rule && t.heading === "caps" ? { borderBottomWidth: 2, borderBottomColor: colors.ruleColor, paddingBottom: 2 } : {}),

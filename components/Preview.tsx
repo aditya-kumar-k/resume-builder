@@ -62,6 +62,7 @@ export function Preview({ r }: { r: Resume }) {
       alignItems: "center",
       gap: px(5),
       margin: `${px(st.gap)} 0 ${px(below)}`,
+      lineHeight: 1.1,
       fontSize: px(st.base * 1.05),
       color: colors.sectionTitleColor,
     };
