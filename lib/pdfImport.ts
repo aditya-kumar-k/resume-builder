@@ -49,6 +49,35 @@ const KNOWN_HEADING_KEYWORDS: { type: "text" | "skills" | "entries"; defaultTitl
   { type: "text", defaultTitle: "Leadership & Volunteering", keywords: ["leadership", "volunteering", "extracurricular"] },
 ];
 
+const BULLET_START = /^[•\-*‣▪]\s*/;
+const lastLine = (text: string) => text.slice(text.lastIndexOf("\n") + 1);
+
+/** True when `next` is the rest of a line that wrapped, rather than the start of a new line of its own. */
+function continuesPrevious(prev: string, next: string): boolean {
+  if (!prev || BULLET_START.test(next)) return false;
+  if (/^[a-z]/.test(next)) return true;
+  return !/[.!?:;]["')\]]?$/.test(prev.trim());
+}
+
+/** Joins a wrapped line to the one before it; a trailing hyphen from word-breaking is dropped ("itera-" + "tive"). */
+function joinWrapped(prev: string, next: string): string {
+  const p = prev.trimEnd();
+  return /[A-Za-z]-$/.test(p) && /^[a-z]/.test(next) ? p.slice(0, -1) + next : `${p} ${next}`;
+}
+
+/** Turns visual lines into paragraphs by folding wrapped lines back into the line before. */
+function mergeWrapped(lines: string[]): string {
+  const out: string[] = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    const prev = out[out.length - 1];
+    if (prev !== undefined && continuesPrevious(prev, line)) out[out.length - 1] = joinWrapped(prev, line);
+    else out.push(line);
+  }
+  return out.join("\n");
+}
+
 /** Checks if a short string looks like a section header */
 function detectSectionHeader(rawText: string): { type: "text" | "skills" | "entries"; title: string } | null {
   const clean = rawText.replace(/[:|_\-–—]+$/, "").trim();
@@ -305,7 +334,7 @@ export function compileResumeFromDraft(draft: ParseDraft, baseResume: Resume = d
         type: "text",
         title: sec.title,
         visible: true,
-        body: sec.lines.join("\n"),
+        body: mergeWrapped(sec.lines),
       });
     } else if (sec.type === "skills") {
       const groups: SkillGroup[] = [];
@@ -394,6 +423,15 @@ export function compileResumeFromDraft(draft: ParseDraft, baseResume: Resume = d
             currentItem.subtitle = trimmed;
           } else if (!currentItem.subtitle2 && !currentItem.bullets) {
             currentItem.subtitle2 = trimmed;
+          } else if (continuesPrevious(lastLine(currentItem.bullets), trimmed)) {
+            // A wrapped line of the previous bullet, not a bullet of its own.
+            const all = currentItem.bullets.split("\n");
+            all[all.length - 1] = joinWrapped(all[all.length - 1] as string, trimmed);
+            currentItem.bullets = all.join("\n");
+          } else if (trimmed.length <= 80) {
+            // Capitalised short line after a finished bullet: the next entry's title line.
+            items.push(currentItem);
+            currentItem = { id: uid(), title: trimmed, subtitle: "", subtitle2: "", date: "", link: "", bullets: "" };
           } else {
             currentItem.bullets = currentItem.bullets ? `${currentItem.bullets}\n${trimmed}` : trimmed;
           }
