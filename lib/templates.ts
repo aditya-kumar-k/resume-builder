@@ -67,6 +67,10 @@ export function colorFor(st: Style, role: FontRole): string {
   return st.roleColors?.[role] ?? DEFAULT_ROLE_COLORS[role];
 }
 
+/** How a heading's line is drawn. The filled "bar" template has no mid-height line, so "side" draws it full width there. */
+export const headingLineOf = (st: Pick<Style, "headingLine" | "template">) =>
+  st.headingLine === "side" && st.template === "compact" ? "full" : st.headingLine ?? "full";
+
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const bulletLines = (text: string) =>

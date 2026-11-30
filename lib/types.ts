@@ -2,6 +2,7 @@ export type TemplateId = "band" | "plain" | "compact";
 export type FontId = "sans" | "serif" | "mono" | "inter" | "lato" | "opensans" | "roboto" | "merriweather" | "lora";
 /** Every kind of text that can take its own font. */
 export type FontRole = "name" | "occupation" | "contact" | "heading" | "itemTitle" | "subtitle" | "date" | "body";
+export type HeadingLine = "full" | "title" | "side";
 export type ContactKey = "email" | "phone" | "location";
 export type TextAlign = "left" | "center" | "right" | "justify";
 
@@ -77,6 +78,10 @@ export type Style = {
   headingRule: boolean;
   /** Space between a section heading and its content, in pt. Sections can override it. */
   headingGap: number;
+  /** Where the heading line runs: under the whole row, only under the title, or beside the title at mid-height. Missing means "full". */
+  headingLine?: HeadingLine;
+  /** Alignment of section headings. Missing means "left". */
+  headingAlign?: "left" | "center" | "right";
   /** Page margins in mm. */
   margins: { top: number; right: number; bottom: number; left: number };
   /** Fonts per kind of text. Anything missing uses `font`. */

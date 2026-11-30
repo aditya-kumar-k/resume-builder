@@ -1,10 +1,10 @@
-import { AlignmentType, BorderStyle, Document, ExternalHyperlink, Packer, Paragraph, ShadingType, TabStopType, TextRun } from "docx";
+import { AlignmentType, BorderStyle, Document, ExternalHyperlink, LeaderType, Packer, Paragraph, ShadingType, TabStopType, TextRun } from "docx";
 import type { ParagraphChild } from "docx";
 import type { Resume, Section, TextAlign } from "./types";
 import { FONTS, fontFor, sizeFor, variantOf } from "./fonts";
 import type { FontRole } from "./types";
 import { parseLineRuns, parseRich } from "./richtext";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 const TWIPS_PER_MM = 1440 / 25.4;
@@ -34,7 +34,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
   const fill = st.band ? hex(st.bandColor) : undefined;
   const shading = fill ? { type: ShadingType.CLEAR, fill, color: "auto" } : undefined;
   /** A run in the font chosen for its kind of text; bold and italics follow the role unless overridden. */
-  const run = (text: string, role: FontRole, o: { bold?: boolean; italics?: boolean; underline?: boolean; size?: number; color?: string } = {}) => {
+  const run = (text: string, role: FontRole, o: { bold?: boolean; italics?: boolean; underline?: boolean; underlineColor?: string; size?: number; color?: string } = {}) => {
     const variant = variantOf(role);
     return new TextRun({
       text,
@@ -42,7 +42,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
       size: o.size ?? Math.round(sizeFor(st, role) * 2),
       bold: o.bold ?? variant === "bold",
       italics: o.italics ?? variant === "italic",
-      underline: o.underline ? {} : undefined,
+      underline: o.underline ? (o.underlineColor ? { color: o.underlineColor } : {}) : undefined,
       color: o.color ?? hex(colorFor(st, role)),
     });
   };
@@ -64,17 +64,31 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
     });
   };
 
-  /** Without its line a heading is plain text; the "bar" style has no bar left, so it reads as bold text. */
-  const heading = (text: string, rule: boolean, below: number) =>
-    new Paragraph({
+  /**
+   * Word has no line that stops at the title, so "title" underlines the text; "side" is a tab leader (left-aligned headings only).
+   * Everything else falls back to the full-width border.
+   */
+  const heading = (text: string, rule: boolean, below: number) => {
+    const kind = rule ? headingLineOf(st) : "none";
+    const halign = st.headingAlign ?? "left";
+    const shown = t.heading === "caps" || t.heading === "bar" ? text.toUpperCase() : text;
+    const bar = t.heading === "bar";
+    const side = kind === "side" && halign === "left" && !bar;
+    const title = kind === "title" && !bar;
+    const full = rule && !side && !title;
+    return new Paragraph({
+      alignment: toDocxAlign(halign),
       spacing: { before: Math.round(st.gap * 20), after: Math.round(below * 20) },
       keepNext: true,
-      border: rule && t.heading !== "bar" ? { bottom: { style: BorderStyle.SINGLE, size: t.heading === "caps" ? 12 : 6, color: ruleColor, space: 1 } } : undefined,
-      shading: rule && t.heading === "bar" ? { type: ShadingType.CLEAR, fill: ruleColor, color: "auto" } : undefined,
+      border: full && !bar ? { bottom: { style: BorderStyle.SINGLE, size: t.heading === "caps" ? 12 : 6, color: ruleColor, space: 1 } } : undefined,
+      shading: rule && bar ? { type: ShadingType.CLEAR, fill: ruleColor, color: "auto" } : undefined,
+      tabStops: side ? [{ type: TabStopType.RIGHT, position: 10300, leader: LeaderType.UNDERSCORE }] : undefined,
       children: [
-        run(t.heading === "caps" || t.heading === "bar" ? text.toUpperCase() : text, "heading", { color: sectionTitleColor }),
+        run(shown, "heading", { color: sectionTitleColor, underline: title, underlineColor: ruleColor }),
+        ...(side ? [new TextRun({ text: "\t" })] : []),
       ],
     });
+  };
 
   const body: Paragraph[] = [];
   const alignment = toDocxAlign(r.header.align);

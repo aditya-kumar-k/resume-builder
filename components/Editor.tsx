@@ -18,7 +18,7 @@ import {
 import type { ResumeMetadata } from "@/lib/storage";
 import type { HeaderDraft, MappedSectionDraft, ParseDraft } from "@/lib/pdfImport";
 import { TEMPLATES, colorFor, newItem, newSection, resolveColors, uid } from "@/lib/templates";
-import type { ContactKey, EntriesSection, FontId, FontRole, HeaderOptions, Item, Resume, Section, SectionType, SkillsSection, Style, TemplateId, TextAlign, TextSection } from "@/lib/types";
+import type { ContactKey, EntriesSection, FontId, FontRole, HeadingLine, HeaderOptions, Item, Resume, Section, SectionType, SkillsSection, Style, TemplateId, TextAlign, TextSection } from "@/lib/types";
 import { Preview } from "./Preview";
 
 const KEY = "resume-builder:v2";
@@ -950,6 +950,22 @@ export function Editor() {
             </div>
             <label className="check"><input type="checkbox" checked={st.sectionIcons} onChange={(e) => setStyle({ sectionIcons: e.target.checked })} />Show icons beside section headings</label>
             <label className="check"><input type="checkbox" checked={st.headingRule} onChange={(e) => setStyle({ headingRule: e.target.checked })} />Show the line under section headings</label>
+            <div className="two">
+              <label className="field"><span>Heading line</span>
+                <select value={st.headingLine ?? "full"} onChange={(e) => setStyle({ headingLine: e.target.value as HeadingLine })}>
+                  <option value="full">Underline, full width</option>
+                  <option value="title">Underline, title only</option>
+                  <option value="side">Line beside the title</option>
+                </select>
+              </label>
+              <label className="field"><span>Heading alignment</span>
+                <select value={st.headingAlign ?? "left"} onChange={(e) => setStyle({ headingAlign: e.target.value as "left" | "center" | "right" })}>
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </label>
+            </div>
             <details className="inner">
               <summary>Font, size and color for each kind of text</summary>
               <p className="hint">Leave a font on “Same as base” and a size empty to use the defaults. Word shows these fonts only where they are installed.</p>

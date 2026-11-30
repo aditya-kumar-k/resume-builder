@@ -5,7 +5,7 @@ import { type Variant, pdfFontFor, sizeFor, registerPdfFonts, variantOf } from "
 import { ICONS, sectionIconId } from "./icons";
 import { isShortBlock, parseLineRuns, parseRich } from "./richtext";
 import type { Block, Run } from "./richtext";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -60,24 +60,40 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
 
   // Without its line a heading is plain text; the "bar" style has no bar left, so it reads as bold text.
   const Heading = ({ text, iconId, rule, below }: { text: string; iconId: string | null; rule: boolean; below: number }) => {
-    const headingBox = {
-      marginBottom: below,
-      lineHeight: 1.1,
+    const kind = rule ? headingLineOf(st) : "none";
+    const halign = st.headingAlign ?? "left";
+    const thick = t.heading === "caps" ? 2 : 0.8;
+    const bar = t.heading === "bar";
+    const headingColor = colors.sectionTitleColor;
+    const row = {
       flexDirection: "row" as const,
       alignItems: "center" as const,
-      ...(rule && t.heading === "caps" ? { borderBottomWidth: 2, borderBottomColor: colors.ruleColor, paddingBottom: 2 } : {}),
-      ...(rule && t.heading === "rule" ? { borderBottomWidth: 0.8, borderBottomColor: colors.ruleColor, paddingBottom: 2 } : {}),
-      ...(rule && t.heading === "bar" ? { backgroundColor: colors.ruleColor, paddingHorizontal: 4, paddingVertical: 2 } : {}),
+      justifyContent: halign === "center" ? ("center" as const) : halign === "right" ? ("flex-end" as const) : ("flex-start" as const),
     };
-    const headingColor = colors.sectionTitleColor;
-    return (
-      <View style={headingBox}>
-        {st.sectionIcons && iconId ? (
-          <PdfIcon id={iconId} size={sizeFor(st, "heading") * 1.05} color={headingColor} style={{ marginRight: 5 }} />
-        ) : null}
+    const lined = bar
+      ? { backgroundColor: colors.ruleColor, paddingHorizontal: 4, paddingVertical: 2 }
+      : { borderBottomWidth: thick, borderBottomColor: colors.ruleColor, paddingBottom: 2 };
+    const content = (
+      <>
+        {st.sectionIcons && iconId ? <PdfIcon id={iconId} size={sizeFor(st, "heading") * 1.05} color={headingColor} style={{ marginRight: 5 }} /> : null}
         <Text style={{ ...R("heading"), color: headingColor, textTransform: t.heading === "caps" ? "uppercase" : "none" }}>{text}</Text>
-      </View>
+      </>
     );
+    const box = { marginBottom: below, lineHeight: 1.1 };
+    if (kind === "full") return <View style={{ ...box, ...row, ...lined }}>{content}</View>;
+    if (kind === "title") return <View style={{ ...box, ...row }}><View style={{ flexDirection: "row", alignItems: "center", ...lined }}>{content}</View></View>;
+    if (kind === "side") {
+      const line = <View style={{ flexGrow: 1, height: thick, backgroundColor: colors.ruleColor, minWidth: 8, ...(halign === "left" ? { marginLeft: 5 } : halign === "right" ? { marginRight: 5 } : {}) }} />;
+      const sideLine = (k: string, side: "l" | "r") => <View key={k} style={{ flexGrow: 1, height: thick, backgroundColor: colors.ruleColor, minWidth: 8, ...(side === "l" ? { marginRight: 5 } : { marginLeft: 5 }) }} />;
+      return (
+        <View style={{ ...box, flexDirection: "row", alignItems: "center" }}>
+          {halign !== "left" ? sideLine("a", "l") : null}
+          {content}
+          {halign !== "right" ? (halign === "left" ? line : sideLine("b", "r")) : null}
+        </View>
+      );
+    }
+    return <View style={{ ...box, ...row }}>{content}</View>;
   };
 
   const renderSection = (sec: Section) => {

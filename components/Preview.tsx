@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Resume, Section } from "@/lib/types";
 import { cssFont, sizeFor, variantOf } from "@/lib/fonts";
 import { sectionIconId } from "@/lib/icons";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
 import { isShortBlock, parseLineRuns, parseRich } from "@/lib/richtext";
 import type { Block, Run } from "@/lib/richtext";
 import { Icon } from "./Icon";
@@ -62,24 +62,37 @@ export function Preview({ r }: { r: Resume }) {
   const colors = resolveColors(st);
 
   const heading = (text: string, iconId: string | null, rule: boolean, below: number): ReactNode => {
-    const s: CSSProperties = {
+    const kind = rule ? headingLineOf(st) : "none";
+    const align = st.headingAlign ?? "left";
+    const thick = t.heading === "caps" ? 2 : 0.8;
+    const bar = t.heading === "bar";
+    // Without its line, a heading is plain text; the "bar" style has no bar left, so it reads as bold text.
+    const outer: CSSProperties = {
       ...R("heading"),
       display: "flex",
       alignItems: "center",
+      justifyContent: align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
       gap: px(5),
       margin: `${px(st.gap)} 0 ${px(below)}`,
       lineHeight: 1.1,
+      ...(t.heading === "caps" ? { textTransform: "uppercase" as const } : {}),
     };
-    // Without its line, a heading is plain text; the "bar" style has no bar left, so it reads as bold text.
-    if (t.heading === "caps") Object.assign(s, { textTransform: "uppercase" }, rule ? { borderBottom: `${px(2)} solid ${colors.ruleColor}`, paddingBottom: px(2) } : {});
-    if (t.heading === "rule") Object.assign(s, { color: colors.sectionTitleColor }, rule ? { borderBottom: `${px(0.8)} solid ${colors.ruleColor}`, paddingBottom: px(2) } : {});
-    if (t.heading === "bar" && rule) Object.assign(s, { background: colors.ruleColor, color: colors.sectionTitleColor, padding: `${px(2)} ${px(4)}` });
-    return (
-      <div style={s}>
+    const lined: CSSProperties = bar
+      ? { background: colors.ruleColor, padding: `${px(2)} ${px(4)}` }
+      : { borderBottom: `${px(thick)} solid ${colors.ruleColor}`, paddingBottom: px(2) };
+    const content = (
+      <>
         {st.sectionIcons && iconId ? <Icon id={iconId} size={sizeFor(st, "heading") * 1.333 * 1.05} /> : null}
         <span>{text}</span>
-      </div>
+      </>
     );
+    if (kind === "full") return <div style={{ ...outer, ...lined }}>{content}</div>;
+    if (kind === "title") return <div style={outer}><div style={{ display: "flex", alignItems: "center", gap: px(5), ...lined }}>{content}</div></div>;
+    if (kind === "side") {
+      const line = <span style={{ flex: 1, minWidth: px(8), height: px(thick), background: colors.ruleColor }} />;
+      return <div style={{ ...outer, justifyContent: "flex-start" }}>{align !== "left" && line}{content}{align !== "right" && line}</div>;
+    }
+    return <div style={outer}>{content}</div>;
   };
 
   const renderRuns = (runs: Run[]): ReactNode =>
