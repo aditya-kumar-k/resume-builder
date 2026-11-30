@@ -1,5 +1,5 @@
 import { linkIcon } from "./icons";
-import type { Resume, SectionType, Section, Style, TemplateId } from "./types";
+import type { FontRole, Resume, SectionType, Section, Style, TemplateId } from "./types";
 
 export type TemplateConfig = {
   name: string;
@@ -52,6 +52,19 @@ export function resolveColors(st: Pick<Style, "template" | "accent" | "headingRu
   const itemTitleColor = st.itemTitleColor || "#111827";
 
   return { sectionTitleColor, ruleColor, itemTitleColor };
+}
+
+/** Colors of the kinds of text that have no color setting of their own. */
+export const DEFAULT_ROLE_COLORS: Record<FontRole, string> = {
+  name: "#1a1a1a", occupation: "#444444", contact: "#333333", heading: "#111827", itemTitle: "#111827", subtitle: "#1a1a1a", date: "#555555", body: "#1a1a1a",
+};
+
+/** Color of a kind of text. Headings and entry titles keep their own settings, which the Colors group edits too. */
+export function colorFor(st: Style, role: FontRole): string {
+  const c = resolveColors(st);
+  if (role === "heading") return c.sectionTitleColor;
+  if (role === "itemTitle") return c.itemTitleColor;
+  return st.roleColors?.[role] ?? DEFAULT_ROLE_COLORS[role];
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);

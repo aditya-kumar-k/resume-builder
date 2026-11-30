@@ -81,6 +81,10 @@ export type Style = {
   margins: { top: number; right: number; bottom: number; left: number };
   /** Fonts per kind of text. Anything missing uses `font`. */
   roleFonts: Partial<Record<FontRole, FontId>>;
+  /** Size in pt per kind of text. Anything missing uses its default size (a multiple of `base`). */
+  roleSizes?: Partial<Record<FontRole, number>>;
+  /** Color per kind of text. Anything missing uses its default. Headings and entry titles use sectionTitleColor / itemTitleColor. */
+  roleColors?: Partial<Record<FontRole, string>>;
 };
 
 export type HeaderOptions = {

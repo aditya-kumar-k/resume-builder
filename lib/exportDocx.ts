@@ -1,10 +1,10 @@
 import { AlignmentType, BorderStyle, Document, ExternalHyperlink, Packer, Paragraph, ShadingType, TabStopType, TextRun } from "docx";
 import type { ParagraphChild } from "docx";
 import type { Resume, Section, TextAlign } from "./types";
-import { FONTS, fontFor, variantOf } from "./fonts";
+import { FONTS, fontFor, sizeFor, variantOf } from "./fonts";
 import type { FontRole } from "./types";
 import { parseLineRuns, parseRich } from "./richtext";
-import { TEMPLATES, bulletLines, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 const TWIPS_PER_MM = 1440 / 25.4;
@@ -27,7 +27,6 @@ const toDocxAlign = (align?: TextAlign) => {
 export async function createDocxBlob(r: Resume): Promise<Blob> {
   const { style: st } = r;
   const t = TEMPLATES[st.template];
-  const size = Math.round(st.base * 2);
   const colors = resolveColors(st);
   const ruleColor = hex(colors.ruleColor);
   const sectionTitleColor = hex(colors.sectionTitleColor);
@@ -40,11 +39,11 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
     return new TextRun({
       text,
       font: FONTS[fontFor(st, role)].docx,
-      size: o.size ?? size,
+      size: o.size ?? Math.round(sizeFor(st, role) * 2),
       bold: o.bold ?? variant === "bold",
       italics: o.italics ?? variant === "italic",
       underline: o.underline ? {} : undefined,
-      color: o.color,
+      color: o.color ?? hex(colorFor(st, role)),
     });
   };
 
@@ -73,18 +72,15 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
       border: rule && t.heading !== "bar" ? { bottom: { style: BorderStyle.SINGLE, size: t.heading === "caps" ? 12 : 6, color: ruleColor, space: 1 } } : undefined,
       shading: rule && t.heading === "bar" ? { type: ShadingType.CLEAR, fill: ruleColor, color: "auto" } : undefined,
       children: [
-        run(t.heading === "caps" || t.heading === "bar" ? text.toUpperCase() : text, "heading", {
-          size: size + 2,
-          color: sectionTitleColor,
-        }),
+        run(t.heading === "caps" || t.heading === "bar" ? text.toUpperCase() : text, "heading", { color: sectionTitleColor }),
       ],
     });
 
   const body: Paragraph[] = [];
   const alignment = toDocxAlign(r.header.align);
 
-  const nameRun = run(r.name, "name", { size: Math.round(size * 2.2) });
-  const occRun = (text: string) => run(text, "occupation", { size: Math.round(size * 1.3), color: "444444" });
+  const nameRun = run(r.name, "name");
+  const occRun = (text: string) => run(text, "occupation");
   if (r.header.occupationNewLine) {
     body.push(new Paragraph({ shading, alignment, spacing: { before: 0, after: 0 }, children: [nameRun] }));
     if (r.title) body.push(new Paragraph({ shading, alignment, spacing: { before: 0, after: 0 }, children: [occRun(r.title)] }));
@@ -95,7 +91,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
   const contact: ParagraphChild[] = [];
   headerItems(r).forEach((it, i) => {
     if (i > 0) contact.push(run("   |   ", "contact", { color: "999999" }));
-    contact.push(it.url ? new ExternalHyperlink({ link: it.url, children: [run(it.label, "contact", { color: "333333" })] }) : run(it.label, "contact"));
+    contact.push(it.url ? new ExternalHyperlink({ link: it.url, children: [run(it.label, "contact")] }) : run(it.label, "contact"));
   });
   body.push(new Paragraph({ shading, alignment, spacing: { before: 60, after: 120 }, children: contact }));
 
@@ -167,7 +163,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
         left.push(run(" ", "subtitle"));
         left.push(...runsToDocx(it.subtitle2, "subtitle"));
       }
-      if (it.date) left.push(run(`\t${it.date}`, "date", { color: "555555" }));
+      if (it.date) left.push(run(`\t${it.date}`, "date"));
       body.push(
         new Paragraph({
           spacing: { before: 100 },

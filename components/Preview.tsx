@@ -2,9 +2,9 @@
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Resume, Section } from "@/lib/types";
-import { cssFont, variantOf } from "@/lib/fonts";
+import { cssFont, sizeFor, variantOf } from "@/lib/fonts";
 import { sectionIconId } from "@/lib/icons";
-import { TEMPLATES, bulletLines, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
 import { isShortBlock, parseLineRuns, parseRich } from "@/lib/richtext";
 import type { Block, Run } from "@/lib/richtext";
 import { Icon } from "./Icon";
@@ -20,6 +20,12 @@ export function Preview({ r }: { r: Resume }) {
   const mm = (v: number) => (v * 794) / 210;
   const m = st.margins;
   const F = (role: Parameters<typeof cssFont>[1], variant?: Parameters<typeof cssFont>[2]) => cssFont(st, role, variant);
+  /** Font, size and color of a kind of text. */
+  const R = (role: Parameters<typeof cssFont>[1], variant?: Parameters<typeof cssFont>[2]): CSSProperties => ({
+    ...F(role, variant),
+    fontSize: px(sizeFor(st, role)),
+    color: colorFor(st, role),
+  });
   const root = useRef<HTMLDivElement>(null);
 
   /**
@@ -57,14 +63,12 @@ export function Preview({ r }: { r: Resume }) {
 
   const heading = (text: string, iconId: string | null, rule: boolean, below: number): ReactNode => {
     const s: CSSProperties = {
-      ...F("heading"),
+      ...R("heading"),
       display: "flex",
       alignItems: "center",
       gap: px(5),
       margin: `${px(st.gap)} 0 ${px(below)}`,
       lineHeight: 1.1,
-      fontSize: px(st.base * 1.05),
-      color: colors.sectionTitleColor,
     };
     // Without its line, a heading is plain text; the "bar" style has no bar left, so it reads as bold text.
     if (t.heading === "caps") Object.assign(s, { textTransform: "uppercase" }, rule ? { borderBottom: `${px(2)} solid ${colors.ruleColor}`, paddingBottom: px(2) } : {});
@@ -72,7 +76,7 @@ export function Preview({ r }: { r: Resume }) {
     if (t.heading === "bar" && rule) Object.assign(s, { background: colors.ruleColor, color: colors.sectionTitleColor, padding: `${px(2)} ${px(4)}` });
     return (
       <div style={s}>
-        {st.sectionIcons && iconId ? <Icon id={iconId} size={st.base * 1.333 * 1.1} /> : null}
+        {st.sectionIcons && iconId ? <Icon id={iconId} size={sizeFor(st, "heading") * 1.333 * 1.05} /> : null}
         <span>{text}</span>
       </div>
     );
@@ -94,7 +98,7 @@ export function Preview({ r }: { r: Resume }) {
       const isBold = r.bold ?? (variantOf(role) === "bold");
       const isItalic = r.italic ?? (variantOf(role) === "italic");
       const style: CSSProperties = {
-        ...F(role),
+        ...R(role),
         fontWeight: isBold ? 700 : 400,
         fontStyle: isItalic ? "italic" : "normal",
         ...(r.underline ? { textDecoration: "underline" } : {}),
@@ -109,12 +113,12 @@ export function Preview({ r }: { r: Resume }) {
   const richBlock = (blk: Block, index: number, align: CSSProperties["textAlign"] = "left"): ReactNode => {
     const runs = renderRuns(blk.runs);
     return blk.bullet ? (
-      <div style={{ display: "flex", marginTop: px(1), ...F("body") }}>
+      <div style={{ display: "flex", marginTop: px(1), ...R("body") }}>
         <span style={{ width: px(10), flex: "0 0 auto" }}>•</span>
         <span style={{ flex: 1, textAlign: align }}>{runs}</span>
       </div>
     ) : (
-      <div style={{ marginTop: index > 0 ? px(2) : 0, textAlign: align, ...F("body") }}>{runs}</div>
+      <div style={{ marginTop: index > 0 ? px(2) : 0, textAlign: align, ...R("body") }}>{runs}</div>
     );
   };
 
@@ -146,8 +150,8 @@ export function Preview({ r }: { r: Resume }) {
             const labelText = lbl ? (lbl.endsWith(":") ? `${lbl} ` : `${lbl}: `) : "";
             const cleanItems = g.items.replace(/\s*[\r\n]+\s*/g, " ").trim();
             const line = (
-              <div style={{ marginBottom: px(sec.groupGap ?? 4), textAlign: align, ...F("body") }}>
-                {labelText ? <span style={{ ...F("itemTitle"), color: colors.itemTitleColor }}>{labelText}</span> : null}
+              <div style={{ marginBottom: px(sec.groupGap ?? 4), textAlign: align, ...R("body") }}>
+                {labelText ? <span style={R("itemTitle")}>{labelText}</span> : null}
                 {renderRuns(parseLineRuns(cleanItems))}
               </div>
             );
@@ -191,25 +195,25 @@ export function Preview({ r }: { r: Resume }) {
               {index === 0 ? h : null}
               <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
                 <span>
-                  <span style={{ ...F("itemTitle"), color: colors.itemTitleColor }}>{title}{isInline && hasAnySub ? titleSeparator(sep) : ""}</span>
-                  {isInline && hasSub1 ? <span style={F("subtitle")}> {renderInlineRich(it.subtitle, "subtitle")}</span> : null}
-                  {isInline && hasSub1 && hasSub2 ? <span style={F("subtitle")}>{titleSeparator(sep)}</span> : null}
-                  {isInline && hasSub2 ? <span style={F("subtitle")}> {renderInlineRich(it.subtitle2 || "", "subtitle")}</span> : null}
+                  <span style={R("itemTitle")}>{title}{isInline && hasAnySub ? titleSeparator(sep) : ""}</span>
+                  {isInline && hasSub1 ? <span style={R("subtitle")}> {renderInlineRich(it.subtitle, "subtitle")}</span> : null}
+                  {isInline && hasSub1 && hasSub2 ? <span style={R("subtitle")}>{titleSeparator(sep)}</span> : null}
+                  {isInline && hasSub2 ? <span style={R("subtitle")}> {renderInlineRich(it.subtitle2 || "", "subtitle")}</span> : null}
                 </span>
-                <span style={{ color: "#555", whiteSpace: "nowrap", ...F("date") }}>{it.date}</span>
+                <span style={{ whiteSpace: "nowrap", ...R("date") }}>{it.date}</span>
               </div>
-              {!isInline && hasSub1 ? <div style={{ textAlign: itemAlign, ...F("subtitle") }}>{renderInlineRich(it.subtitle, "subtitle")}</div> : null}
-              {!isInline && hasSub2 ? <div style={{ textAlign: itemAlign, ...F("subtitle") }}>{renderInlineRich(it.subtitle2 || "", "subtitle")}</div> : null}
+              {!isInline && hasSub1 ? <div style={{ textAlign: itemAlign, ...R("subtitle") }}>{renderInlineRich(it.subtitle, "subtitle")}</div> : null}
+              {!isInline && hasSub2 ? <div style={{ textAlign: itemAlign, ...R("subtitle") }}>{renderInlineRich(it.subtitle2 || "", "subtitle")}</div> : null}
             </>
           );
           // Short entries stay whole; long ones may split, but the heading, title line and first bullet stay together.
           return short ? (
-            <div key={it.id} data-keep style={{ marginBottom: mb, ...F("body") }}>
+            <div key={it.id} data-keep style={{ marginBottom: mb, ...R("body") }}>
               {head}
               {ul(bullets)}
             </div>
           ) : (
-            <div key={it.id} style={{ marginBottom: mb, ...F("body") }}>
+            <div key={it.id} style={{ marginBottom: mb, ...R("body") }}>
               <div data-keep>
                 {head}
                 {ul(bullets.slice(0, 1))}
@@ -231,9 +235,9 @@ export function Preview({ r }: { r: Resume }) {
       : { padding: `${mm(m.top)}px ${mm(m.right)}px 0 ${mm(m.left)}px` }),
     textAlign: headerAlign,
   };
-  const nameEl = <span style={{ ...F("name"), fontSize: px(st.base * 2.2) }}>{r.name}</span>;
+  const nameEl = <span style={R("name")}>{r.name}</span>;
   const occEl = r.title ? (
-    <span style={{ ...F("occupation"), fontSize: px(st.base * 1.3), color: "#444", marginLeft: header.occupationNewLine ? 0 : px(8) }}>{r.title}</span>
+    <span style={{ ...R("occupation"), marginLeft: header.occupationNewLine ? 0 : px(8) }}>{r.title}</span>
   ) : null;
 
   return (
@@ -242,7 +246,7 @@ export function Preview({ r }: { r: Resume }) {
       ref={root}
       style={{
         position: "relative", overflow: "hidden", width: 794, minHeight: PAGE_H, background: "#fff", color: "#1a1a1a",
-        ...F("body"), fontSize: px(st.base), lineHeight: 1.35, boxShadow: "0 2px 14px rgba(0,0,0,.18)",
+        ...R("body"), lineHeight: 1.35, boxShadow: "0 2px 14px rgba(0,0,0,.18)",
       }}
     >
       <div style={headerStyle}>
@@ -254,13 +258,13 @@ export function Preview({ r }: { r: Resume }) {
         ) : (
           <div style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{nameEl}{occEl}</div>
         )}
-        <div style={{ marginTop: px(6), fontSize: px(st.base * 0.95), color: "#333", display: "flex", flexWrap: "wrap", justifyContent: headerJustify, columnGap: px(header.icons ? 14 : 0), rowGap: 2, ...F("contact") }}>
+        <div style={{ marginTop: px(6), display: "flex", flexWrap: "wrap", justifyContent: headerJustify, columnGap: px(header.icons ? 14 : 0), rowGap: 2, ...R("contact") }}>
           {items.map((it, i) => {
             const label = it.url ? <a href={it.url} style={{ color: "inherit", textDecoration: "none" }}>{it.label}</a> : it.label;
             return (
               <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: px(4), whiteSpace: "nowrap" }}>
                 {!header.icons && i > 0 && <span style={{ margin: `0 ${px(7)}`, color: "#999" }}>|</span>}
-                {header.icons && <Icon id={it.icon} size={st.base * 1.333} />}
+                {header.icons && <Icon id={it.icon} size={sizeFor(st, "contact") * 1.333 / 0.95} />}
                 {label}
               </span>
             );

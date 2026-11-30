@@ -40,6 +40,12 @@ export const FONT_ROLES: { id: FontRole; label: string; variant: Variant }[] = [
   { id: "body", label: "Body text and bullets", variant: "regular" },
 ];
 
+/** Default size of each kind of text, as a multiple of the base size. */
+export const SIZE_MULT: Record<FontRole, number> = { name: 2.2, occupation: 1.3, contact: 0.95, heading: 1.05, itemTitle: 1, subtitle: 1, date: 1, body: 1 };
+
+/** Size in pt of a kind of text: its own pick, or its default. */
+export const sizeFor = (st: Pick<Style, "base" | "roleSizes">, role: FontRole): number => st.roleSizes?.[role] ?? st.base * SIZE_MULT[role];
+
 export const variantOf = (role: FontRole) => FONT_ROLES.find((r) => r.id === role)?.variant ?? "regular";
 
 /** The font a kind of text uses: its own pick, or the base font. */

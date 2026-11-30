@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { defaultResume } from "@/lib/default";
 import { downloadBlob, safeName } from "@/lib/download";
-import { FONTS, FONT_IDS, FONT_ROLES } from "@/lib/fonts";
+import { FONTS, FONT_IDS, FONT_ROLES, sizeFor } from "@/lib/fonts";
 import { ICONS } from "@/lib/icons";
 import {
   initResumes,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/storage";
 import type { ResumeMetadata } from "@/lib/storage";
 import type { HeaderDraft, MappedSectionDraft, ParseDraft } from "@/lib/pdfImport";
-import { TEMPLATES, newItem, newSection, resolveColors, uid } from "@/lib/templates";
+import { TEMPLATES, colorFor, newItem, newSection, resolveColors, uid } from "@/lib/templates";
 import type { ContactKey, EntriesSection, FontId, FontRole, HeaderOptions, Item, Resume, Section, SectionType, SkillsSection, Style, TemplateId, TextAlign, TextSection } from "@/lib/types";
 import { Preview } from "./Preview";
 
@@ -718,6 +718,25 @@ export function Editor() {
       return { ...prev, style: { ...prev.style, roleFonts } };
     });
 
+  const setRoleSize = (role: FontRole, value: string) =>
+    setR((prev) => {
+      const roleSizes = { ...prev.style.roleSizes };
+      const n = Number(value);
+      if (value !== "" && n > 0) roleSizes[role] = Math.min(72, n);
+      else delete roleSizes[role];
+      return { ...prev, style: { ...prev.style, roleSizes } };
+    });
+  /** Headings and entry titles keep their own color settings; every other kind of text uses roleColors. */
+  const setRoleColor = (role: FontRole, value: string | null) =>
+    setR((prev) => {
+      if (role === "heading") return { ...prev, style: { ...prev.style, sectionTitleColor: value ?? undefined } };
+      if (role === "itemTitle") return { ...prev, style: { ...prev.style, itemTitleColor: value ?? undefined } };
+      const roleColors = { ...prev.style.roleColors };
+      if (value) roleColors[role] = value;
+      else delete roleColors[role];
+      return { ...prev, style: { ...prev.style, roleColors } };
+    });
+
   const pickTemplate = (id: TemplateId) => setStyle({ template: id, ...TEMPLATES[id].defaults });
 
   const exportFiles = async (kind: "pdf" | "docx" | "both") => {
@@ -863,6 +882,7 @@ export function Editor() {
                       ruleColor: TEMPLATES[st.template].defaults.ruleColor,
                       itemTitleColor: TEMPLATES[st.template].defaults.itemTitleColor,
                       accent: TEMPLATES[st.template].defaults.accent,
+                      roleColors: {},
                     })
                   }
                   title="Reset colors to template preset"
@@ -931,18 +951,35 @@ export function Editor() {
             <label className="check"><input type="checkbox" checked={st.sectionIcons} onChange={(e) => setStyle({ sectionIcons: e.target.checked })} />Show icons beside section headings</label>
             <label className="check"><input type="checkbox" checked={st.headingRule} onChange={(e) => setStyle({ headingRule: e.target.checked })} />Show the line under section headings</label>
             <details className="inner">
-              <summary>Fonts for each kind of text</summary>
-              <p className="hint">Anything left on “Same as base” follows the base font. Word shows these fonts only where they are installed.</p>
+              <summary>Font, size and color for each kind of text</summary>
+              <p className="hint">Leave a font on “Same as base” and a size empty to use the defaults. Word shows these fonts only where they are installed.</p>
               {FONT_ROLES.map((role) => (
-                <label className="field" key={role.id}>
-                  <span>{role.label}</span>
-                  <select value={st.roleFonts[role.id] ?? ""} onChange={(e) => setRoleFont(role.id, e.target.value)}>
-                    <option value="">Same as base</option>
-                    {FONT_IDS.map((id) => <option key={id} value={id}>{FONTS[id].label}</option>)}
-                  </select>
-                </label>
+                <div className="role-row" key={role.id}>
+                  <span className="role-label">{role.label}</span>
+                  <div className="role-controls">
+                    <select aria-label={`${role.label} font`} value={st.roleFonts[role.id] ?? ""} onChange={(e) => setRoleFont(role.id, e.target.value)}>
+                      <option value="">Same as base</option>
+                      {FONT_IDS.map((id) => <option key={id} value={id}>{FONTS[id].label}</option>)}
+                    </select>
+                    <input
+                      type="number" min={1} max={72} step={0.5}
+                      aria-label={`${role.label} size in pt`}
+                      title="Size in pt"
+                      placeholder={String(Math.round(sizeFor({ base: st.base, roleSizes: {} }, role.id) * 10) / 10)}
+                      value={st.roleSizes?.[role.id] ?? ""}
+                      onChange={(e) => setRoleSize(role.id, e.target.value)}
+                    />
+                    <input
+                      type="color"
+                      aria-label={`${role.label} color`}
+                      title="Color"
+                      value={colorFor(st, role.id)}
+                      onChange={(e) => setRoleColor(role.id, e.target.value)}
+                    />
+                  </div>
+                </div>
               ))}
-              <button className="btn-subtle" onClick={() => setStyle({ roleFonts: {} })}>Reset all to base font</button>
+              <button className="btn-subtle" onClick={() => setStyle({ roleFonts: {}, roleSizes: {}, roleColors: {} })}>Reset fonts, sizes and colors</button>
             </details>
           </div>
         </details>

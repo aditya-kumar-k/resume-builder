@@ -1,11 +1,11 @@
 import React from "react";
 import { Circle, Document, Ellipse, Font, G, Line, Link, Page, Path, Polygon, Polyline, Rect, StyleSheet, Svg, Text, View, pdf } from "@react-pdf/renderer";
 import type { FontRole, Resume, Section } from "./types";
-import { type Variant, pdfFontFor, registerPdfFonts, variantOf } from "./fonts";
+import { type Variant, pdfFontFor, sizeFor, registerPdfFonts, variantOf } from "./fonts";
 import { ICONS, sectionIconId } from "./icons";
 import { isShortBlock, parseLineRuns, parseRich } from "./richtext";
 import type { Block, Run } from "./richtext";
-import { TEMPLATES, bulletLines, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -39,8 +39,14 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
   const m = st.margins;
   const t = TEMPLATES[st.template];
   const F = (role: Parameters<typeof pdfFontFor>[1], variant?: Parameters<typeof pdfFontFor>[2]) => pdfFontFor(st, role, variant);
+  /** Font, size and color of a kind of text. */
+  const R = (role: Parameters<typeof pdfFontFor>[1], variant?: Parameters<typeof pdfFontFor>[2]) => ({
+    ...F(role, variant),
+    fontSize: sizeFor(st, role),
+    color: colorFor(st, role),
+  });
   const s = StyleSheet.create({
-    page: { ...F("body"), fontSize: st.base, color: "#1a1a1a", lineHeight: 1.35, paddingBottom: m.bottom * MM },
+    page: { ...R("body"), lineHeight: 1.35, paddingBottom: m.bottom * MM },
     band: { backgroundColor: st.band ? st.bandColor : undefined, paddingLeft: m.left * MM, paddingRight: m.right * MM, paddingTop: m.top * MM, paddingBottom: st.band ? 12 : 0 },
     body: { paddingLeft: m.left * MM, paddingRight: m.right * MM },
     section: { marginTop: st.gap },
@@ -67,9 +73,9 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
     return (
       <View style={headingBox}>
         {st.sectionIcons && iconId ? (
-          <PdfIcon id={iconId} size={st.base * 1.1} color={headingColor} style={{ marginRight: 5 }} />
+          <PdfIcon id={iconId} size={sizeFor(st, "heading") * 1.05} color={headingColor} style={{ marginRight: 5 }} />
         ) : null}
-        <Text style={{ ...F("heading"), fontSize: st.base * 1.05, color: headingColor, textTransform: t.heading === "caps" ? "uppercase" : "none" }}>{text}</Text>
+        <Text style={{ ...R("heading"), color: headingColor, textTransform: t.heading === "caps" ? "uppercase" : "none" }}>{text}</Text>
       </View>
     );
   };
@@ -84,7 +90,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
       runs.map((r, k) => {
         const v = r.bold ? "bold" : r.italic ? "italic" : undefined;
         const text = <Text key={k} style={{ ...(v ? F("body", v) : {}), ...(r.underline ? { textDecoration: "underline" as const } : {}) }}>{r.text}</Text>;
-        return r.href ? <Link key={k} src={r.href} style={{ color: "#1a1a1a", textDecoration: "none" }}>{text}</Link> : text;
+        return r.href ? <Link key={k} src={r.href} style={{ color: colorFor(st, "body"), textDecoration: "none" }}>{text}</Link> : text;
       });
 
     const renderPdfInlineRich = (text: string, role: FontRole, defaultStyle?: any) => {
@@ -96,6 +102,8 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
         const baseFont = pdfFontFor(st, role, variant);
         const style: any = {
           ...baseFont,
+          fontSize: sizeFor(st, role),
+          color: colorFor(st, role),
           ...(isBold ? { fontWeight: 700 } : { fontWeight: 400 }),
           ...(isItalic ? { fontStyle: "italic" as const } : { fontStyle: "normal" as const }),
           ...(r.underline ? { textDecoration: "underline" as const } : {}),
@@ -114,10 +122,10 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
         return blk.bullet ? (
           <View style={s.bullet}>
             <Text style={s.dot}>•</Text>
-            <Text style={{ flex: 1, textAlign: align, ...F("body") }}>{runs}</Text>
+            <Text style={{ flex: 1, textAlign: align, ...R("body") }}>{runs}</Text>
           </View>
         ) : (
-          <Text style={{ marginTop: index > 0 ? 2 : 0, textAlign: align, ...F("body") }}>{runs}</Text>
+          <Text style={{ marginTop: index > 0 ? 2 : 0, textAlign: align, ...R("body") }}>{runs}</Text>
         );
       };
       return (
@@ -153,8 +161,8 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
             const labelText = lbl ? (lbl.endsWith(":") ? `${lbl} ` : `${lbl}: `) : "";
             const cleanItems = g.items.replace(/\s*[\r\n]+\s*/g, " ").trim();
             const line = (
-              <Text key={g.id} style={{ marginBottom: sec.groupGap ?? 4, textAlign: align, ...F("body") }}>
-                {labelText ? <Text style={{ ...F("itemTitle"), color: colors.itemTitleColor }}>{labelText}</Text> : null}
+              <Text key={g.id} style={{ marginBottom: sec.groupGap ?? 4, textAlign: align, ...R("body") }}>
+                {labelText ? <Text style={R("itemTitle")}>{labelText}</Text> : null}
                 {renderPdfRuns(parseLineRuns(cleanItems))}
               </Text>
             );
@@ -182,7 +190,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
           const inline = isInline && hasAnySub;
           const sep = sec.separator;
           const titleText = (
-            <Text style={{ ...F("itemTitle"), color: colors.itemTitleColor }}>
+            <Text style={R("itemTitle")}>
               {renderPdfInlineRich(it.title, "itemTitle", { color: colors.itemTitleColor })}
               {inline ? titleSeparator(sep) : ""}
             </Text>
@@ -191,7 +199,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
           const bullet = (b: string, i: number) => (
             <View key={i} style={s.bullet}>
               <Text style={s.dot}>•</Text>
-              <Text style={{ flex: 1, textAlign: itemAlign, ...F("body") }}>
+              <Text style={{ flex: 1, textAlign: itemAlign, ...R("body") }}>
                 {renderPdfRuns(parseLineRuns(b))}
               </Text>
             </View>
@@ -202,14 +210,14 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
               <View style={s.row}>
                 <Text style={{ flex: 1 }}>
                   {it.link ? <Link src={it.link} style={{ color: colors.itemTitleColor, textDecoration: "none" }}>{titleText}</Link> : titleText}
-                  {isInline && hasSub1 ? <Text style={F("subtitle")}> {renderPdfInlineRich(it.subtitle, "subtitle")}</Text> : null}
-                  {isInline && hasSub1 && hasSub2 ? <Text style={F("subtitle")}>{titleSeparator(sep)}</Text> : null}
-                  {isInline && hasSub2 ? <Text style={F("subtitle")}> {renderPdfInlineRich(it.subtitle2 || "", "subtitle")}</Text> : null}
+                  {isInline && hasSub1 ? <Text style={R("subtitle")}> {renderPdfInlineRich(it.subtitle, "subtitle")}</Text> : null}
+                  {isInline && hasSub1 && hasSub2 ? <Text style={R("subtitle")}>{titleSeparator(sep)}</Text> : null}
+                  {isInline && hasSub2 ? <Text style={R("subtitle")}> {renderPdfInlineRich(it.subtitle2 || "", "subtitle")}</Text> : null}
                 </Text>
-                {it.date ? <Text style={{ color: "#555555", marginLeft: 10, ...F("date") }}>{it.date}</Text> : null}
+                {it.date ? <Text style={{ marginLeft: 10, ...R("date") }}>{it.date}</Text> : null}
               </View>
-              {!isInline && hasSub1 ? <Text style={{ textAlign: itemAlign, ...F("subtitle") }}>{renderPdfInlineRich(it.subtitle, "subtitle")}</Text> : null}
-              {!isInline && hasSub2 ? <Text style={{ textAlign: itemAlign, ...F("subtitle") }}>{renderPdfInlineRich(it.subtitle2 || "", "subtitle")}</Text> : null}
+              {!isInline && hasSub1 ? <Text style={{ textAlign: itemAlign, ...R("subtitle") }}>{renderPdfInlineRich(it.subtitle, "subtitle")}</Text> : null}
+              {!isInline && hasSub2 ? <Text style={{ textAlign: itemAlign, ...R("subtitle") }}>{renderPdfInlineRich(it.subtitle2 || "", "subtitle")}</Text> : null}
             </>
           );
           const itemStyle = index === sec.items.length - 1 ? { marginBottom: 0 } : s.item;
@@ -239,11 +247,11 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
   const items = headerItems(r);
   const align = header.align === "center" ? ("center" as const) : header.align === "right" ? ("right" as const) : ("left" as const);
   const headerJustify = align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start";
-  const nameStyle = { ...F("name"), fontSize: st.base * 2.2 };
-  const occStyle = { ...F("occupation"), fontSize: st.base * 1.3, color: "#444444" };
-  const contactBase = { ...F("contact"), fontSize: st.base * 0.95, color: "#333333" };
+  const nameStyle = R("name");
+  const occStyle = R("occupation");
+  const contactBase = R("contact");
   const linkEl = (it: (typeof items)[number], text: React.ReactNode) =>
-    it.url ? <Link src={it.url} style={{ color: "#333333", textDecoration: "none" }}>{text}</Link> : text;
+    it.url ? <Link src={it.url} style={{ color: colorFor(st, "contact"), textDecoration: "none" }}>{text}</Link> : text;
 
   const doc = (
     <Document title={`${r.name} Resume`} author={r.name}>
@@ -265,7 +273,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
             <View style={{ marginTop: 6, flexDirection: "row", flexWrap: "wrap", justifyContent: headerJustify }}>
               {items.map((it, i) => (
                 <View key={i} style={{ flexDirection: "row", alignItems: "center", marginRight: 14 }}>
-                  <PdfIcon id={it.icon} size={st.base * 1.0} color="#333333" />
+                  <PdfIcon id={it.icon} size={sizeFor(st, "contact") / 0.95} color={colorFor(st, "contact")} />
                   <Text style={{ ...contactBase, marginLeft: 4 }}>{linkEl(it, it.label)}</Text>
                 </View>
               ))}
