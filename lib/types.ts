@@ -80,6 +80,8 @@ export type Style = {
   headingGap: number;
   /** Where the heading line runs: under the whole row, only under the title, or beside the title at mid-height. Missing means "full". */
   headingLine?: HeadingLine;
+  /** Thickness of the heading line in px. Missing means the template's own (2.5 for caps headings, 1 for the rest). */
+  headingLineWidth?: number;
   /** Alignment of section headings. Missing means "left". */
   headingAlign?: "left" | "center" | "right";
   /** Page margins in mm. */

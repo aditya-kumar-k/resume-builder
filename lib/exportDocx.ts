@@ -4,7 +4,7 @@ import type { Resume, Section, TextAlign } from "./types";
 import { FONTS, fontFor, sizeFor, variantOf } from "./fonts";
 import type { FontRole } from "./types";
 import { parseLineRuns, parseRich } from "./richtext";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, headingLinePx, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 const TWIPS_PER_MM = 1440 / 25.4;
@@ -80,7 +80,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
       alignment: toDocxAlign(halign),
       spacing: { before: Math.round(st.gap * 20), after: Math.round(below * 20) },
       keepNext: true,
-      border: full && !bar ? { bottom: { style: BorderStyle.SINGLE, size: t.heading === "caps" ? 12 : 6, color: ruleColor, space: 1 } } : undefined,
+      border: full && !bar ? { bottom: { style: BorderStyle.SINGLE, size: Math.max(2, Math.min(96, Math.round((headingLinePx(st) / 1.333) * 8))), color: ruleColor, space: 1 } } : undefined,
       shading: rule && bar ? { type: ShadingType.CLEAR, fill: ruleColor, color: "auto" } : undefined,
       tabStops: side ? [{ type: TabStopType.RIGHT, position: 10300, leader: LeaderType.UNDERSCORE }] : undefined,
       children: [

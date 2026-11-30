@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Resume, Section } from "@/lib/types";
 import { cssFont, sizeFor, variantOf } from "@/lib/fonts";
 import { sectionIconId } from "@/lib/icons";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, headingLinePx, resolveColors, showHeadingRule, titleSeparator } from "@/lib/templates";
 import { isShortBlock, parseLineRuns, parseRich } from "@/lib/richtext";
 import type { Block, Run } from "@/lib/richtext";
 import { Icon } from "./Icon";
@@ -64,7 +64,7 @@ export function Preview({ r }: { r: Resume }) {
   const heading = (text: string, iconId: string | null, rule: boolean, below: number): ReactNode => {
     const kind = rule ? headingLineOf(st) : "none";
     const align = st.headingAlign ?? "left";
-    const thick = t.heading === "caps" ? 2 : 0.8;
+    const thick = headingLinePx(st);
     const bar = t.heading === "bar";
     // Without its line, a heading is plain text; the "bar" style has no bar left, so it reads as bold text.
     const outer: CSSProperties = {
@@ -79,7 +79,7 @@ export function Preview({ r }: { r: Resume }) {
     };
     const lined: CSSProperties = bar
       ? { background: colors.ruleColor, padding: `${px(2)} ${px(4)}` }
-      : { borderBottom: `${px(thick)} solid ${colors.ruleColor}`, paddingBottom: px(2) };
+      : { borderBottom: `${thick}px solid ${colors.ruleColor}`, paddingBottom: px(2) };
     const content = (
       <>
         {st.sectionIcons && iconId ? <Icon id={iconId} size={sizeFor(st, "heading") * 1.333 * 1.05} /> : null}
@@ -89,7 +89,7 @@ export function Preview({ r }: { r: Resume }) {
     if (kind === "full") return <div style={{ ...outer, ...lined }}>{content}</div>;
     if (kind === "title") return <div style={outer}><div style={{ display: "flex", alignItems: "center", gap: px(5), ...lined }}>{content}</div></div>;
     if (kind === "side") {
-      const line = <span style={{ flex: 1, minWidth: px(8), height: px(thick), background: colors.ruleColor }} />;
+      const line = <span style={{ flex: 1, minWidth: px(8), height: thick, background: colors.ruleColor }} />;
       return <div style={{ ...outer, justifyContent: "flex-start" }}>{align !== "left" && line}{content}{align !== "right" && line}</div>;
     }
     return <div style={outer}>{content}</div>;

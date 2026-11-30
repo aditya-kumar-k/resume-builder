@@ -71,6 +71,10 @@ export function colorFor(st: Style, role: FontRole): string {
 export const headingLineOf = (st: Pick<Style, "headingLine" | "template">) =>
   st.headingLine === "side" && st.template === "compact" ? "full" : st.headingLine ?? "full";
 
+/** Thickness of the heading line in px (the filled bar of the compact template ignores it). */
+export const headingLinePx = (st: Pick<Style, "headingLineWidth" | "template">) =>
+  st.headingLineWidth ?? (st.template === "band" ? 2.5 : 1);
+
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const bulletLines = (text: string) =>

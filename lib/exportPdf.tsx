@@ -5,7 +5,7 @@ import { type Variant, pdfFontFor, sizeFor, registerPdfFonts, variantOf } from "
 import { ICONS, sectionIconId } from "./icons";
 import { isShortBlock, parseLineRuns, parseRich } from "./richtext";
 import type { Block, Run } from "./richtext";
-import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, resolveColors, showHeadingRule, titleSeparator } from "./templates";
+import { TEMPLATES, bulletLines, colorFor, headerItems, headingGapOf, headingLineOf, headingLinePx, resolveColors, showHeadingRule, titleSeparator } from "./templates";
 
 Font.registerHyphenationCallback((word) => [word]);
 
@@ -62,7 +62,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
   const Heading = ({ text, iconId, rule, below }: { text: string; iconId: string | null; rule: boolean; below: number }) => {
     const kind = rule ? headingLineOf(st) : "none";
     const halign = st.headingAlign ?? "left";
-    const thick = t.heading === "caps" ? 2 : 0.8;
+    const thick = headingLinePx(st) / 1.333;
     const bar = t.heading === "bar";
     const headingColor = colors.sectionTitleColor;
     const row = {

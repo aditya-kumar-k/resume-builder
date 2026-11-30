@@ -17,7 +17,7 @@ import {
 } from "@/lib/storage";
 import type { ResumeMetadata } from "@/lib/storage";
 import type { HeaderDraft, MappedSectionDraft, ParseDraft } from "@/lib/pdfImport";
-import { TEMPLATES, colorFor, newItem, newSection, resolveColors, uid } from "@/lib/templates";
+import { TEMPLATES, colorFor, headingLinePx, newItem, newSection, resolveColors, uid } from "@/lib/templates";
 import type { ContactKey, EntriesSection, FontId, FontRole, HeadingLine, HeaderOptions, Item, Resume, Section, SectionType, SkillsSection, Style, TemplateId, TextAlign, TextSection } from "@/lib/types";
 import { Preview } from "./Preview";
 
@@ -737,7 +737,7 @@ export function Editor() {
       return { ...prev, style: { ...prev.style, roleColors } };
     });
 
-  const pickTemplate = (id: TemplateId) => setStyle({ template: id, ...TEMPLATES[id].defaults });
+  const pickTemplate = (id: TemplateId) => setStyle({ template: id, headingLineWidth: undefined, ...TEMPLATES[id].defaults });
 
   const exportFiles = async (kind: "pdf" | "docx" | "both") => {
     setBusy(kind);
@@ -966,6 +966,11 @@ export function Editor() {
                 </select>
               </label>
             </div>
+            {st.template !== "compact" && (
+              <label className="field"><span>Heading line thickness: {headingLinePx(st)} px</span>
+                <input type="range" min={0.5} max={12} step={0.5} value={headingLinePx(st)} onChange={(e) => setStyle({ headingLineWidth: Number(e.target.value) })} />
+              </label>
+            )}
             <details className="inner">
               <summary>Font, size and color for each kind of text</summary>
               <p className="hint">Leave a font on “Same as base” and a size empty to use the defaults. Word shows these fonts only where they are installed.</p>
