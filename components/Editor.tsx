@@ -1113,6 +1113,15 @@ export function Editor() {
                   </button>
                 </span>
               </summary>
+              {sec.type === "pagebreak" ? (
+              <div className="sec-body">
+                <p className="hint">Everything below this starts on a new page.</p>
+                <div className="row sec-actions">
+                  <label className="check"><input type="checkbox" checked={sec.visible} onChange={(e) => setSection({ ...sec, visible: e.target.checked })} />Active</label>
+                  <button className="danger btn-del" onClick={() => set("sections", r.sections.filter((x) => x.id !== sec.id))}>Delete page break</button>
+                </div>
+              </div>
+              ) : (
               <div className="sec-body">
                 <Field label="Section title" value={sec.title} onChange={(v) => setSection({ ...sec, title: v })} />
                 <label className="field"><span>Icon (shown when section icons are on)</span>
@@ -1157,6 +1166,7 @@ export function Editor() {
                 {sec.type === "skills" && <SkillsEditor sec={sec} onChange={setSection} />}
                 {sec.type === "entries" && <EntriesEditor sec={sec} onChange={setSection} />}
               </div>
+              )}
             </details>
           ))}
         </div>
@@ -1166,6 +1176,7 @@ export function Editor() {
             <option value="entries">Entries (jobs, projects, education, awards)</option>
             <option value="skills">Skills (grouped)</option>
             <option value="text">Text (summary, about)</option>
+            <option value="pagebreak">Page break (next section starts a new page)</option>
           </select>
           <button className="btn-add-primary" onClick={() => set("sections", [...r.sections, newSection(newType)])}>+ Add section</button>
         </div>

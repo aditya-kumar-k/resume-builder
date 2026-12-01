@@ -98,6 +98,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
 
   const renderSection = (sec: Section) => {
     if (!sec.visible) return null;
+    if (sec.type === "pagebreak") return <View key={sec.id} break />;
     const iconId = sectionIconId(sec);
     const rule = showHeadingRule(st, sec);
     const below = headingGapOf(st, sec);

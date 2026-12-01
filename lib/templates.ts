@@ -110,6 +110,7 @@ export const headingGapOf = (st: Pick<Style, "headingGap">, sec: Pick<Section, "
 
 export const newSection = (type: SectionType): Section => {
   const base = { id: uid(), visible: true };
+  if (type === "pagebreak") return { ...base, type, title: "Page break" };
   if (type === "text") return { ...base, type, title: "Summary", body: "" };
   if (type === "skills") return { ...base, type, title: "Skills", groups: [{ id: uid(), label: "Group", items: "" }] };
   return { ...base, type, title: "Experience", subtitleInline: true, separator: "", items: [] };

@@ -36,8 +36,8 @@ export function Preview({ r }: { r: Resume }) {
     const paginate = () => {
       const el = root.current;
       if (!el) return;
-      const keeps = Array.from(el.querySelectorAll<HTMLElement>("[data-keep]"));
-      keeps.forEach((k) => (k.style.paddingTop = ""));
+      const keeps = Array.from(el.querySelectorAll<HTMLElement>("[data-keep],[data-pagebreak]"));
+      keeps.forEach((k) => { k.style.paddingTop = ""; if (k.hasAttribute("data-pagebreak")) k.style.height = "0px"; });
       const box = el.getBoundingClientRect();
       const top0 = box.top;
       // The stage scales the page with CSS zoom, which scales measured rectangles too, so convert back to page pixels.
@@ -46,6 +46,10 @@ export function Preview({ r }: { r: Resume }) {
       for (const k of keeps) {
         const rect = k.getBoundingClientRect();
         const T = (rect.top - top0) / z;
+        if (k.hasAttribute("data-pagebreak")) {
+          if (T % PAGE_H > mm(m.top) + 1) k.style.height = `${Math.ceil((Math.floor(T / PAGE_H) + 1) * PAGE_H + mm(m.top) - T)}px`;
+          continue;
+        }
         const B = (rect.bottom - top0) / z;
         const limit = (Math.floor(T / PAGE_H) + 1) * PAGE_H - mm(m.bottom);
         if (B > limit + 0.5 && rect.height / z <= usable) k.style.paddingTop = `${Math.ceil(limit + mm(m.bottom) + mm(m.top) - T)}px`;
@@ -137,6 +141,7 @@ export function Preview({ r }: { r: Resume }) {
 
   const renderSection = (sec: Section) => {
     if (!sec.visible) return null;
+    if (sec.type === "pagebreak") return <div key={sec.id} data-pagebreak style={{ height: 0 }} />;
     const h = heading(sec.title, sectionIconId(sec), showHeadingRule(st, sec), headingGapOf(st, sec));
     const align: CSSProperties["textAlign"] = sec.textAlign ?? st.textAlign ?? "left";
     if (sec.type === "text") {

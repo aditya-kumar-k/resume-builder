@@ -1,4 +1,4 @@
-import { AlignmentType, BorderStyle, Document, ExternalHyperlink, LeaderType, Packer, Paragraph, ShadingType, TabStopType, TextRun } from "docx";
+import { AlignmentType, BorderStyle, Document, ExternalHyperlink, LeaderType, PageBreak, Packer, Paragraph, ShadingType, TabStopType, TextRun } from "docx";
 import type { ParagraphChild } from "docx";
 import type { Resume, Section, TextAlign } from "./types";
 import { FONTS, fontFor, sizeFor, variantOf } from "./fonts";
@@ -111,6 +111,10 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
 
   const section = (sec: Section) => {
     if (!sec.visible) return;
+    if (sec.type === "pagebreak") {
+      body.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [new PageBreak()] }));
+      return;
+    }
     const align = toDocxAlign(sec.textAlign ?? st.textAlign ?? "left");
     if (sec.type === "text") {
       const blocks = parseRich(sec.body);

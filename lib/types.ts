@@ -52,7 +52,9 @@ export type EntriesSection = Base & {
   separator?: string;
   items: Item[];
 };
-export type Section = TextSection | SkillsSection | EntriesSection;
+/** Forces everything after it onto a new page. */
+export type PageBreakSection = Base & { type: "pagebreak" };
+export type Section = TextSection | SkillsSection | EntriesSection | PageBreakSection;
 export type SectionType = Section["type"];
 
 export type Style = {
