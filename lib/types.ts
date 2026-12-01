@@ -86,6 +86,8 @@ export type Style = {
   headingLineWidth?: number;
   /** Alignment of section headings. Missing means "left". */
   headingAlign?: "left" | "center" | "right";
+  /** Line height of body text and bullets, as a multiple of font size. Missing means 1.35. */
+  lineHeight?: number;
   /** Page margins in mm. */
   margins: { top: number; right: number; bottom: number; left: number };
   /** Fonts per kind of text. Anything missing uses `font`. */

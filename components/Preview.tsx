@@ -289,7 +289,7 @@ export function Preview({ r }: { r: Resume }) {
           })}
         </div>
       </div>
-      <div style={{ padding: `0 ${mm(m.right)}px ${mm(m.bottom)}px ${mm(m.left)}px` }}>{r.sections.map(renderSection)}</div>
+      <div style={{ padding: `0 ${mm(m.right)}px ${mm(m.bottom)}px ${mm(m.left)}px`, lineHeight: st.lineHeight ?? 1.35 }}>{r.sections.map(renderSection)}</div>
       {[1, 2, 3].map((n) => (
         <div key={n} style={{ position: "absolute", left: 0, right: 0, top: n * PAGE_H, borderTop: "1px dashed #bbb", pointerEvents: "none" }}>
           <span style={{ position: "absolute", right: 6, top: 2, fontSize: 10, color: "#999", fontFamily: "system-ui" }}>page {n + 1}</span>

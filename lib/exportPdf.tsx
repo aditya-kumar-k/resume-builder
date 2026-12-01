@@ -48,7 +48,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
   const s = StyleSheet.create({
     page: { ...R("body"), lineHeight: 1.35, paddingBottom: m.bottom * MM },
     band: { backgroundColor: st.band ? st.bandColor : undefined, paddingLeft: m.left * MM, paddingRight: m.right * MM, paddingTop: m.top * MM, paddingBottom: st.band ? 12 : 0 },
-    body: { paddingLeft: m.left * MM, paddingRight: m.right * MM },
+    body: { lineHeight: st.lineHeight ?? 1.35, paddingLeft: m.left * MM, paddingRight: m.right * MM },
     section: { marginTop: st.gap },
     row: { flexDirection: "row", justifyContent: "space-between" },
     bullet: { flexDirection: "row", marginTop: 1 },

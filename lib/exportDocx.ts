@@ -109,6 +109,9 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
   });
   body.push(new Paragraph({ shading, alignment, spacing: { before: 60, after: 120 }, children: contact }));
 
+  /** Word's "auto" line is 240 per single line (about 1.2 x font size). */
+  const lineSp = () => (st.lineHeight === undefined ? undefined : { line: Math.round((st.lineHeight / 1.2) * 240) });
+
   const section = (sec: Section) => {
     if (!sec.visible) return;
     if (sec.type === "pagebreak") {
@@ -126,7 +129,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
           const t = run(r.text, "body", { bold: r.bold || undefined, italics: r.italic || undefined, underline: r.underline });
           return r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t;
         });
-        body.push(new Paragraph({ alignment: align, bullet: blk.bullet ? { level: 0 } : undefined, children }));
+        body.push(new Paragraph({ alignment: align, spacing: lineSp(), bullet: blk.bullet ? { level: 0 } : undefined, children }));
       }
       return;
     }
@@ -149,7 +152,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
             children.push(r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t);
           }
         }
-        body.push(new Paragraph({ alignment: align, spacing: { after: sec.groupGap === undefined ? 60 : Math.round(sec.groupGap * 20) }, children }));
+        body.push(new Paragraph({ alignment: align, spacing: { ...lineSp(), after: sec.groupGap === undefined ? 60 : Math.round(sec.groupGap * 20) }, children }));
       }
       return;
     }
@@ -190,8 +193,8 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
           children: left,
         }),
       );
-      if (!isInline && hasSub1) body.push(new Paragraph({ alignment: itemAlign, children: runsToDocx(it.subtitle, "subtitle") }));
-      if (!isInline && it.subtitle2) body.push(new Paragraph({ alignment: itemAlign, children: runsToDocx(it.subtitle2, "subtitle") }));
+      if (!isInline && hasSub1) body.push(new Paragraph({ alignment: itemAlign, spacing: lineSp(), children: runsToDocx(it.subtitle, "subtitle") }));
+      if (!isInline && it.subtitle2) body.push(new Paragraph({ alignment: itemAlign, spacing: lineSp(), children: runsToDocx(it.subtitle2, "subtitle") }));
       for (const b of bulletLines(it.bullets)) {
         const runs = parseLineRuns(b);
         const children: ParagraphChild[] = runs.map((r) => {
@@ -199,7 +202,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
           const t = run(r.text, "body", { bold: r.bold || undefined, italics: r.italic || undefined, underline: r.underline });
           return r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t;
         });
-        body.push(new Paragraph({ alignment: itemAlign, bullet: { level: 0 }, children }));
+        body.push(new Paragraph({ alignment: itemAlign, spacing: lineSp(), bullet: { level: 0 }, children }));
       }
     }
   };
