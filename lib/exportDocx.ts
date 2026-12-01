@@ -111,6 +111,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
 
   /** Word's "auto" line is 240 per single line (about 1.2 x font size). */
   const lineSp = () => (st.lineHeight === undefined ? undefined : { line: Math.round((st.lineHeight / 1.2) * 240) });
+  const bulletSp = () => ({ ...lineSp(), before: Math.round((st.bulletGap ?? 0) * 20) });
 
   const section = (sec: Section) => {
     if (!sec.visible) return;
@@ -129,7 +130,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
           const t = run(r.text, "body", { bold: r.bold || undefined, italics: r.italic || undefined, underline: r.underline });
           return r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t;
         });
-        body.push(new Paragraph({ alignment: align, spacing: lineSp(), bullet: blk.bullet ? { level: 0 } : undefined, children }));
+        body.push(new Paragraph({ alignment: align, spacing: bulletSp(), bullet: blk.bullet ? { level: 0 } : undefined, children }));
       }
       return;
     }
@@ -202,7 +203,7 @@ export async function createDocxBlob(r: Resume): Promise<Blob> {
           const t = run(r.text, "body", { bold: r.bold || undefined, italics: r.italic || undefined, underline: r.underline });
           return r.href ? new ExternalHyperlink({ link: r.href, children: [t] }) : t;
         });
-        body.push(new Paragraph({ alignment: itemAlign, spacing: lineSp(), bullet: { level: 0 }, children }));
+        body.push(new Paragraph({ alignment: itemAlign, spacing: bulletSp(), bullet: { level: 0 }, children }));
       }
     }
   };

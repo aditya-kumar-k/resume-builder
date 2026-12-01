@@ -51,7 +51,7 @@ export async function createPdfBlob(r: Resume, fontBase = "/fonts/"): Promise<Bl
     body: { lineHeight: st.lineHeight ?? 1.35, paddingLeft: m.left * MM, paddingRight: m.right * MM },
     section: { marginTop: st.gap },
     row: { flexDirection: "row", justifyContent: "space-between" },
-    bullet: { flexDirection: "row", marginTop: 1 },
+    bullet: { flexDirection: "row", marginTop: st.bulletGap ?? 1 },
     dot: { width: 10 },
     item: { marginBottom: 6 },
   });

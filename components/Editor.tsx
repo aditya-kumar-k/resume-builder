@@ -969,6 +969,9 @@ export function Editor() {
             <label className="field"><span>Line height (text and bullets): {(st.lineHeight ?? 1.35).toFixed(2)}</span>
               <input type="range" min={1} max={2} step={0.05} value={st.lineHeight ?? 1.35} onChange={(e) => setStyle({ lineHeight: Number(e.target.value) })} />
             </label>
+            <label className="field"><span>Space between bullet points: {st.bulletGap ?? 1} pt</span>
+              <input type="range" min={0} max={12} step={0.5} value={st.bulletGap ?? 1} onChange={(e) => setStyle({ bulletGap: Number(e.target.value) })} />
+            </label>
             {st.template !== "compact" && (
               <label className="field"><span>Heading line thickness: {headingLinePx(st)} px</span>
                 <input type="range" min={0.5} max={12} step={0.5} value={headingLinePx(st)} onChange={(e) => setStyle({ headingLineWidth: Number(e.target.value) })} />

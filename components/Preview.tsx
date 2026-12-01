@@ -130,7 +130,7 @@ export function Preview({ r }: { r: Resume }) {
   const richBlock = (blk: Block, index: number, align: CSSProperties["textAlign"] = "left"): ReactNode => {
     const runs = renderRuns(blk.runs);
     return blk.bullet ? (
-      <div style={{ display: "flex", marginTop: px(1), ...R("body") }}>
+      <div style={{ display: "flex", marginTop: px(st.bulletGap ?? 1), ...R("body") }}>
         <span style={{ width: px(10), flex: "0 0 auto" }}>•</span>
         <span style={{ flex: 1, textAlign: align }}>{runs}</span>
       </div>
@@ -197,7 +197,7 @@ export function Preview({ r }: { r: Resume }) {
             list.length > 0 && (
               <ul style={{ margin: 0, paddingLeft: px(10) }}>
                 {list.map((b, i) => (
-                  <li key={i} data-keep style={{ marginTop: px(1), textAlign: itemAlign }}>
+                  <li key={i} data-keep style={{ marginTop: px(st.bulletGap ?? 1), textAlign: itemAlign }}>
                     {renderRuns(parseLineRuns(b))}
                   </li>
                 ))}
